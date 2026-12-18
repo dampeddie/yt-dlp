@@ -87,6 +87,7 @@ def parseOpts(overrideArguments=None, ignore_config_files='if_override'):  # noq
         yield add_config('System', func=get_system_config_dirs)
 
     opts = optparse.Values({'verbose': True, 'print_help': False})
+
     try:
         try:
             if overrideArguments is not None:
@@ -1380,17 +1381,24 @@ def create_parser():
         '--print-traffic',
         dest='debug_printtraffic', action='store_true', default=False,
         help='Display sent and read HTTP traffic')
+    verbosity.add_option(
+        '--ignore-missing-batch-files',
+        action='store_true', dest='ignore_missing_batch_files', default=False,
+        help=(
+            'Ignore errors when --batch-files gives a missing file. Useful when using '
+            'multiple batch files that may not exist for modular configuration.'))
 
     filesystem = optparse.OptionGroup(parser, 'Filesystem Options')
     filesystem.add_option(
-        '-a', '--batch-file',
-        dest='batchfile', metavar='FILE',
+        '-a', '--batch-files',
+        dest='batchfiles', metavar='FILE', action='append',
         help=(
             'File containing URLs to download ("-" for stdin), one URL per line. '
-            'Lines starting with "#", ";" or "]" are considered as comments and ignored'))
+            'Lines starting with "#", ";" or "]" are considered as comments and ignored. '
+            'This option can be used multiple times.'))
     filesystem.add_option(
-        '--no-batch-file',
-        dest='batchfile', action='store_const', const=None,
+        '--no-batch-files',
+        dest='batchfiles', action='store_const', const=None,
         help='Do not read URLs from batch file (default)')
     filesystem.add_option(
         '--id', default=False,

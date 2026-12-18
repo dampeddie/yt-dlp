@@ -2580,6 +2580,34 @@ def parse_qs(url, **kwargs):
     return urllib.parse.parse_qs(urllib.parse.urlparse(url).query, **kwargs)
 
 
+def read_batch_url_files(arg_urls, batchfiles, verbose, ignore_missing=False):
+    """
+    @param verbose      -1: quiet, 0: normal, 1: verbose
+    """
+    urls = []
+    for batchfile in batchfiles or []:
+        try:
+            if batchfile == '-':
+                f = read_stdin(None if verbose == -1 else 'URLs')
+            else:
+                f = open(expand_path(batchfile), encoding='utf-8', errors='ignore')
+            urls += read_batch_urls(f)
+        except FileNotFoundError:
+            err = f'Batch file {batchfile} could not be read'
+            if not ignore_missing:
+                raise FileNotFoundError(err)
+            write_string(f'WARNING: {err}; ignored.\n')
+
+    if verbose == 1:
+        write_string('[debug] Batch file urls: ' + repr(urls) + '\n')
+    _enc = preferredencoding()
+    urls = [
+        url.strip().decode(_enc, 'ignore') if isinstance(url, bytes) else url.strip()
+        for url in urls + arg_urls
+    ]
+    return list(dict(zip(urls, urls, strict=False)))  # no duplicates; preserve order
+
+
 def read_batch_urls(batch_fd):
     def fixup(url):
         if not isinstance(url, str):

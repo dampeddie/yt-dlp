@@ -95,6 +95,7 @@ from yt_dlp.utils import (
     parse_resolution,
     pkcs1pad,
     prepend_extension,
+    read_batch_url_files,
     read_batch_urls,
     remove_end,
     remove_quotes,
@@ -838,6 +839,39 @@ class TestUtil(unittest.TestCase):
             ; or after this
             bam''')
         self.assertEqual(read_batch_urls(f), ['foo', 'bar', 'baz', 'bam'])
+
+    def test_read_batch_url_files(self):
+        f = 'test/testdata/read_batch_files/batch_file_1'
+        self.assertEqual(read_batch_url_files(['bar', 'arg'], [f], -1, False), ['foo', 'bar', 'baz', 'bam', 'arg'])
+
+    def test_read_batch_url_files_ignore_missing(self):
+        f = 'test/testdata/read_batch_files/no_such_file'
+        self.assertEqual(read_batch_url_files(['bar', 'arg'], [f], -1, True), ['bar', 'arg'])
+
+    def test_read_batch_url_files_fail_missing(self):
+        f = 'test/testdata/read_batch_files/no_such_file'
+        self.assertRaises(FileNotFoundError, read_batch_url_files, [], [f], -1, False)
+
+    def test_read_batch_url_files_multiple_batches(self):
+        f = 'test/testdata/read_batch_files/batch_file_1'
+        g = 'test/testdata/read_batch_files/batch_file_2'
+        self.assertEqual(read_batch_url_files([], [f, g], -1, False), ['foo', 'bar', 'baz', 'bam', 'qux'])
+
+    def test_read_batch_url_files_multiple_batches_ignore_missing(self):
+        f = 'test/testdata/read_batch_files/batch_file_1'
+        g = 'test/testdata/read_batch_files/no_such_file'
+        self.assertEqual(read_batch_url_files([], [f, g], -1, True), ['foo', 'bar', 'baz', 'bam'])
+
+    def test_read_batch_url_files_multiple_batches_fail_missing(self):
+        f = 'test/testdata/read_batch_files/batch_file_1'
+        g = 'test/testdata/read_batch_files/no_such_file'
+        self.assertRaises(FileNotFoundError, read_batch_url_files, [], [f, g], -1, False)
+
+    def test_read_batch_url_files_no_batches(self):
+        self.assertEqual(read_batch_url_files(['bar', 'arg'], None, -1, True), ['bar', 'arg'])
+
+    def test_read_batch_url_files_no_urls(self):
+        self.assertEqual(read_batch_url_files([], None, -1, True), [])
 
     def test_urlencode_postdata(self):
         data = urlencode_postdata({'username': 'foo@bar.com', 'password': '1234'})

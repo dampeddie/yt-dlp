@@ -54,9 +54,7 @@ from .utils import (
     match_filter_func,
     parse_bytes,
     parse_duration,
-    preferredencoding,
-    read_batch_urls,
-    read_stdin,
+    read_batch_url_files,
     render_table,
     setproctitle,
     shell_quote,
@@ -80,24 +78,15 @@ def _exit(status=0, *args):
     raise SystemExit(status)
 
 
-def get_urls(urls, batchfile, verbose):
+def get_urls(arg_urls, batchfiles, verbose, ignore_missing=False):
     """
     @param verbose      -1: quiet, 0: normal, 1: verbose
     """
-    batch_urls = []
-    if batchfile is not None:
-        try:
-            batch_urls = read_batch_urls(
-                read_stdin(None if verbose == -1 else 'URLs') if batchfile == '-'
-                else open(expand_path(batchfile), encoding='utf-8', errors='ignore'))
-            if verbose == 1:
-                write_string('[debug] Batch file urls: ' + repr(batch_urls) + '\n')
-        except OSError:
-            _exit(f'ERROR: batch file {batchfile} could not be read')
-    _enc = preferredencoding()
-    return [
-        url.strip().decode(_enc, 'ignore') if isinstance(url, bytes) else url.strip()
-        for url in batch_urls + urls]
+    try:
+        urls = read_batch_url_files(arg_urls, batchfiles, verbose, ignore_missing)
+    except OSError as e:
+        _exit(f'ERROR: {e!s}')
+    return urls
 
 
 def print_extractor_information(opts, urls):
@@ -742,7 +731,8 @@ ParsedOptions = collections.namedtuple('ParsedOptions', ('parser', 'options', 'u
 def parse_options(argv=None):
     """@returns ParsedOptions(parser, opts, urls, ydl_opts)"""
     parser, opts, urls = parseOpts(argv)
-    urls = get_urls(urls, opts.batchfile, -1 if opts.quiet and not opts.verbose else opts.verbose)
+    verbosity = -1 if opts.quiet and not opts.verbose else opts.verbose
+    urls = get_urls(urls, opts.batchfiles, verbosity, opts.ignore_missing_batch_files)
 
     set_compat_opts(opts)
     try:
